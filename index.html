@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#150a26">
+<title>合成大西瓜</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background:
+      radial-gradient(1000px 700px at 50% -12%, #4b2265 0%, transparent 60%),
+      radial-gradient(800px 600px at 88% 108%, #33206b 0%, transparent 55%),
+      radial-gradient(700px 500px at 6% 100%, #5c1f4a 0%, transparent 55%),
+      linear-gradient(180deg, #22104a 0%, #170b2e 55%, #0d0617 100%);
+    color: #f7f0ff;
+    font-family: 'Baloo 2', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    display: flex; justify-content: center; align-items: center;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .orb {
+    position: fixed; border-radius: 50%; filter: blur(80px);
+    pointer-events: none; mix-blend-mode: screen; opacity: .55;
+    animation: orbFloat 14s ease-in-out infinite alternate;
+  }
+  .orb1 { width: 280px; height: 280px; background: radial-gradient(circle, #8b5cf6, transparent 70%); top: -70px; left: 6%; }
+  .orb2 { width: 340px; height: 340px; background: radial-gradient(circle, #ff5c8a, transparent 70%); bottom: -100px; right: 4%; animation-delay: -4s; }
+  .orb3 { width: 200px; height: 200px; background: radial-gradient(circle, #ffb84d, transparent 70%); top: 42%; left: 32%; animation-delay: -8s; opacity: .4; }
+  .orb4 { width: 180px; height: 180px; background: radial-gradient(circle, #34d5c0, transparent 70%); bottom: 18%; left: 10%; animation-delay: -2s; opacity: .35; }
+  @keyframes orbFloat {
+    from { transform: translate3d(0,0,0) scale(1); }
+    to { transform: translate3d(26px,-34px,0) scale(1.15); }
+  }
+  #app {
+    position: relative; width: min(480px, 100vw - 20px);
+    display: flex; flex-direction: column; gap: 12px; padding: 10px 0;
+    max-height: 100vh;
+  }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .brand {
+    font-size: 22px; font-weight: 800; letter-spacing: 3px; color: #fff;
+  }
+  .brand small { font-size: 11px; font-weight: 700; color: #ffd166; letter-spacing: 1px; margin-left: 8px; }
+  .top-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 14px;
+    border: 1px solid rgba(255,255,255,.12);
+    background: rgba(255,255,255,.07); color: #f7f0ff;
+    display: grid; place-items: center; cursor: pointer;
+    transition: transform .15s, background .2s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,.14); }
+  .icon-btn:active { transform: scale(.92); }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .icon-btn .ic-off { display: none; }
+  .icon-btn.off .ic-on { display: none; }
+  .icon-btn.off .ic-off { display: block; }
+  .hud { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+  .card {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.11);
+    border-radius: 18px;
+    backdrop-filter: blur(12px);
+  }
+  .score-card { padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; }
+  .label { font-size: 10px; letter-spacing: 4px; color: rgba(247,240,255,.55); font-weight: 700; }
+  #scoreVal {
+    font-size: 30px; font-weight: 800; color: #ffd166; line-height: 1.15;
+    text-shadow: 0 0 16px rgba(255,209,102,.4);
+  }
+  #bestVal { font-size: 11px; color: rgba(247,240,255,.5); font-weight: 600; letter-spacing: 1px; }
+  .next-card { padding: 10px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 96px; }
+  #nextCanvas {
+    width: 60px; height: 60px; margin-top: 2px;
+    filter: drop-shadow(0 0 10px rgba(255,255,255,.18));
+  }
+  .stage {
+    position: relative; border-radius: 26px; padding: 3px;
+    background: linear-gradient(160deg, rgba(255,255,255,.20), rgba(255,255,255,.05) 42%, rgba(255,255,255,.12));
+    box-shadow: 0 30px 70px rgba(0,0,0,.55), 0 6px 24px rgba(0,0,0,.4);
+  }
+  #gameCanvas {
+    display: block; width: 100%; aspect-ratio: 1 / 1;
+    border-radius: 23px; background: #150a26; touch-action: none; cursor: crosshair;
+  }
+  .overlay {
+    position: absolute; inset: 3px; border-radius: 23px;
+    background: rgba(13,6,23,.78); backdrop-filter: blur(14px);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; z-index: 10; text-align: center; padding: 18px;
+  }
+  .overlay.show { display: flex; animation: overIn .35s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes overIn {
+    from { opacity: 0; transform: scale(.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .o-title { font-size: 40px; font-weight: 900; color: #ff6b8a; letter-spacing: 4px; text-shadow: 0 0 26px rgba(255,90,120,.5); }
+  .o-title.paused { color: #8ec5ff; text-shadow: 0 0 26px rgba(110,170,255,.5); }
+  .o-score { font-size: 54px; font-weight: 900; color: #ffd166; line-height: 1.1; text-shadow: 0 0 30px rgba(255,209,102,.5); }
+  .o-best { font-size: 15px; color: rgba(247,240,255,.65); }
+  .o-record {
+    margin: 4px 0 2px; font-size: 15px; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, #ffd166, #ff8a3c);
+    padding: 6px 18px; border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(255,170,80,.45);
+    animation: recPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes recPulse { 50% { transform: scale(1.06); box-shadow: 0 6px 28px rgba(255,170,80,.8); } }
+  .stats { display: flex; gap: 8px; margin: 10px 0 18px; flex-wrap: wrap; justify-content: center; }
+  .stat {
+    min-width: 78px; padding: 9px 8px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.10);
+    border-radius: 14px;
+  }
+  .stat b { display: block; font-size: 19px; font-weight: 800; color: #ffd166; }
+  .stat span { font-size: 9px; letter-spacing: 2px; color: rgba(247,240,255,.5); font-weight: 700; }
+  .btn {
+    border: none; cursor: pointer; font-family: inherit; border-radius: 999px;
+    font-weight: 800; letter-spacing: 2px;
+    transition: transform .15s, box-shadow .2s, background .2s;
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, #ff9d5c, #ff4d7d); color: #fff;
+    padding: 13px 44px; font-size: 17px;
+    box-shadow: 0 10px 28px rgba(255,90,130,.4);
+  }
+  .btn.primary:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(255,90,130,.55); }
+  .btn.primary:active { transform: translateY(0) scale(.97); }
+  .btn.ghost {
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+    color: #f7f0ff; padding: 11px 30px; font-size: 15px;
+  }
+  .btn.ghost:hover { background: rgba(255,255,255,.14); }
+  .rows { width: min(240px, 100%); margin: 6px 0 16px; }
+  .row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 2px; border-bottom: 1px dashed rgba(255,255,255,.1);
+  }
+  .row:last-child { border-bottom: none; }
+  .row span { font-size: 14px; font-weight: 600; color: rgba(247,240,255,.85); }
+  .switch {
+    position: relative; width: 46px; height: 26px; border-radius: 999px;
+    background: rgba(255,255,255,.12); cursor: pointer; border: none; padding: 0;
+    transition: background .2s;
+  }
+  .switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 20px; height: 20px; border-radius: 50%; background: #fff;
+    transition: transform .22s cubic-bezier(.16,1,.3,1);
+  }
+  .switch.on { background: linear-gradient(135deg, #ff9d5c, #ff4d7d); }
+  .switch.on::after { transform: translateX(20px); }
+  .chain { display: flex; justify-content: center; gap: 5px; padding: 2px 0; }
+  .chain-cell {
+    width: 33px; height: 33px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+    transition: transform .2s, border-color .2s, box-shadow .2s;
+  }
+  .chain-cell canvas { width: 26px; height: 26px; border-radius: 50%; }
+  .chain-cell.cur { border-color: #ffd166; box-shadow: 0 0 14px rgba(255,209,102,.5); transform: scale(1.16); }
+  .chain-cell.hit { animation: cellHit .55s; }
+  @keyframes cellHit { 35% { transform: scale(1.42); box-shadow: 0 0 22px rgba(255,209,102,.9); } }
+  .hint { font-size: 11px; color: rgba(247,240,255,.4); text-align: center; letter-spacing: 1px; }
+  #fxCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+  @media (max-width: 420px) {
+    .chain-cell { width: 29px; height: 29px; }
+    .chain-cell canvas { width: 23px; height: 23px; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+<div class="orb orb4"></div>
+
+<div id="app">
+  <div class="top">
+    <div class="brand">合成大西瓜<small>FRUIT MERGE</small></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="soundBtn" title="音效开关">
+        <svg class="ic-on" viewBox="0 0 24 24" fill="none"><path d="M4 9v6h3.5L13 20V4L7.5 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="ic-off" viewBox="0 0 24 24" fill="none"><path d="M4 9v6h3.5L13 20V4L7.5 9H4z" fill="currentColor"/><path d="M16 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button class="icon-btn" id="pauseBtn" title="暂停">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="6.5" y="5" width="4" height="14" rx="1.6" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.6" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="card score-card">
+      <div class="label">分 数</div>
+      <div id="scoreVal">0</div>
+      <div id="bestVal">最高 0</div>
+    </div>
+    <div class="card next-card">
+      <div class="label">下一个</div>
+      <canvas id="nextCanvas" width="120" height="120"></canvas>
+    </div>
+  </div>
+
+  <div class="stage">
+    <canvas id="gameCanvas"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="o-title">游戏结束</div>
+      <div class="o-score" id="oScore">0</div>
+      <div class="o-best" id="oBest">最高 0</div>
+      <div class="o-record" id="oRecord">新纪录!</div>
+      <div class="stats">
+        <div class="stat"><b id="statMerges">0</b><span>合成</span></div>
+        <div class="stat"><b id="statCombo">0</b><span>最高连击</span></div>
+        <div class="stat"><b id="statMelons">0</b><span>大西瓜</span></div>
+        <div class="stat"><b id="statGames">0</b><span>局数</span></div>
+      </div>
+      <button class="btn primary" id="restartBtn">再来一局</button>
+    </div>
+    <div class="overlay" id="pauseOverlay">
+      <div class="o-title paused">已暂停</div>
+      <div class="rows">
+        <div class="row"><span>音效</span><button class="switch" id="switchSound"></button></div>
+        <div class="row"><span>震动</span><button class="switch" id="switchVib"></button></div>
+      </div>
+      <button class="btn primary" id="resumeBtn">继续游戏</button>
+      <button class="btn ghost" id="restartBtn2">重新开始</button>
+    </div>
+  </div>
+
+  <div class="chain" id="chain"></div>
+  <div class="hint">移动指针瞄准 · 松开投放 · 空格键投放 · P 暂停 · R 重开</div>
+</div>
+
+<canvas id="fxCanvas"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
